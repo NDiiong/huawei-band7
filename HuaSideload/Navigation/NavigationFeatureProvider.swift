@@ -10,7 +10,7 @@ final class NavigationFeatureProvider: NSObject, WatchFeatureProvider {
         let usage = MonthlyUsageCounter(defaults: .standard)
         let composer = AlertComposer()
         let locations = CoreLocationSource()
-        let watch = WatchAlertSink()
+        let watch = makeWatchSink()
         let providers = makeProviders(client: client, keys: keys, usage: usage)
         let builder = RouteBuilder(calculator: calculator, resolver: TurnResolver(calculator: calculator))
         let planner = RoutePlanner(providers: providers, builder: builder)
@@ -23,10 +23,9 @@ final class NavigationFeatureProvider: NSObject, WatchFeatureProvider {
         )
         let session = NavigationSession(
             locations: locations,
-            planner: planner,
+            rerouter: Rerouter(planner: planner, backoff: RerouteBackoff()),
             watch: watch,
             tools: tools,
-            backoff: RerouteBackoff(),
             timer: RepeatingTimer()
         )
         let services = NavigationServices(
@@ -39,6 +38,11 @@ final class NavigationFeatureProvider: NSObject, WatchFeatureProvider {
         let settings = NavigationSettings(defaults: .standard, keys: keys, usage: usage)
         let model = NavigationViewModel(session: session, settings: settings, services: services)
         return [NavigationFeature(model: model, session: session, watch: watch)]
+    }
+
+    private func makeWatchSink() -> WatchAlertSink {
+        let tools = AlertTools(limiter: AlertTextLimiter(), rate: AlertRateLimiter(), queue: AlertQueue(), health: BandHealthGuard())
+        return WatchAlertSink(tools: tools)
     }
 
     private func makeProviders(client: HTTPClient, keys: APIKeyStoring, usage: UsageCounting) -> MapProviderResolving {

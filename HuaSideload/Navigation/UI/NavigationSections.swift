@@ -24,6 +24,9 @@ struct ActiveNavigationSection: View {
                 Text(session.nextText).font(.headline)
             }
             LabeledContent("Còn lại", value: session.remainingText)
+            if !session.warningText.isEmpty {
+                Text(session.warningText).font(.footnote).foregroundStyle(.red)
+            }
             Button("Dừng chỉ đường", role: .destructive) { session.stop() }
         } header: {
             Text("Dẫn đường")
